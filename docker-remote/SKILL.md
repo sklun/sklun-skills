@@ -1,63 +1,35 @@
 ---
 name: docker-remote
-description: 执行本机开发任务涉及的 Docker、Docker Compose、容器状态排查和容器测试时使用，识别本机是否为 Mini，选择本地或 SSH 访问的 OrbStack Fedora 环境，并遵循项目本地覆盖规则。
+description: 在本机开发任务中执行 Docker、Docker Compose、容器测试或排查容器状态时，按项目规则选择执行主机。默认使用 Mini 的 OrbStack Fedora。
 ---
 
 # Docker 环境选择与操作
 
-## 选择环境
+## 确认目标
 
-先读取当前项目生效的规则，检查是否指定远程主机及执行方式。项目已指定环境时使用该环境；未指定时采用以下默认值。
+1. 先核对用户指定的环境和项目规则。已有目标主机、工作目录或执行入口时按约定操作。标准 Linux 远端直接使用 `docker` 或 `docker compose`，无需 OrbStack 前缀。仅在用户明确要求时直接使用 macOS 宿主机的 Docker。
+2. 未指定环境时，使用 `mini.vpn.iKlun` 对应的 Mini。macOS 上读取 `hostname`、`scutil --get LocalHostName` 和 `scutil --get ComputerName`，结合已知设备信息判断。比较时忽略大小写和名称分隔符，仅凭 Mac mini 型号无法确认身份。
+3. 确认为 Mini 时本地执行。其他主机或身份不明时通过 SSH 访问 Mini。连接失败时排查选定环境，保留原目标。
 
-默认 Docker 环境是 Mini 上的 OrbStack Fedora。先识别当前主机，再选择本地执行或 SSH 访问。
+## 进入 Mini 的 OrbStack Fedora
 
-### 识别本机
-
-在 macOS 上读取主机标识：
-
-```shell
-hostname
-scutil --get LocalHostName
-scutil --get ComputerName
-```
-
-综合主机名、本地主机名、电脑名称和已知设备信息判断当前机器是否为 `mini.vpn.iKlun` 对应的 Mini。比较名称时忽略大小写及点号、连字符等分隔符；名称明确标识 Mini 时使用本地路径。无法确认是 Mini 时，使用 SSH 路径。仅有 Mac mini 硬件型号不足以确认是目标 Mini。
-
-### 本机是 Mini
-
-直接在本地通过 `of` 进入 OrbStack Fedora 环境执行，不再 SSH 到自身：
+在 Mini 本机执行只读检查：
 
 ```shell
 zsh -ic 'of docker ps'
 ```
 
-仅在确认本地 `of` 不可用时，使用等价命令：
+从其他主机访问时，使用交互式登录 Shell 加载远端 PATH 和 `of`：
 
 ```shell
-orb -m Fedora -u root docker ps
+ssh mini.vpn.iKlun "zsh -lic 'of docker ps'"
 ```
 
-### 本机不是 Mini，或无法确认
+若提示找不到 `of` 或 `orb`，在同一目标和 Shell 中检查 `type of`、`command -v orb`。仅当 `of` 不可用且 `orb` 可用时，将示例中的 `of` 替换为 `orb -m Fedora -u root`。若报错来自 Docker 或项目命令，保留原入口排查。沙箱限制 SSH 或 OrbStack 时，按本次操作申请 `require_escalated` 并说明用途。
 
-通过 `ssh mini.vpn.iKlun`，在远端使用 `of` 前缀：
+## 执行与核对
 
-```shell
-ssh mini.vpn.iKlun "zsh -ic 'of docker ps'"
-```
-
-仅在确认远端 `of` 不可用时，使用等价命令：
-
-```shell
-ssh mini.vpn.iKlun 'orb -m Fedora -u root docker ps'
-```
-
-运行其他 Docker 或 Compose 命令时，沿用选定的本地或远端前缀。项目规则若指定标准 Linux Docker 主机，则在指定远端直接运行 `docker` 或 `docker compose`，不套用上述 OrbStack 前缀；项目指定环境始终优先于 Mini 默认环境。
-
-## 执行和核对
-
-1. 按任务确定所选环境中的工作目录、Compose 文件、服务和操作范围，先用只读命令核对目标；不得因 Docker 连接失败而切换到其他未指定主机。
-2. 从受限沙箱访问 SSH 或本地 OrbStack 若需要提权，直接使用 `sandbox_permissions: "require_escalated"`，并简要说明目标环境及操作用途。
-3. 不在本机执行裸 `docker ...` 或 `docker compose ...`，除非用户明确要求使用本机 Docker。标准 Linux 远端执行原生命令不受此限制。
-4. 仅执行任务已授权且必要的操作。遵循项目已有测试、构建和部署入口，以及服务范围和数据保护约定。
-5. 测试默认在容器环境运行，Python 可使用本机已有虚拟环境。合适的容器环境不可用时报告限制，不回退到宿主机运行测试。未经用户明确要求，不为测试安装、升级、移除宿主机软件包或修改宿主机服务、配置。
-6. 完成后根据任务核对命令退出状态、测试结果或目标服务状态，再报告实际结果。
+- 后续命令沿用已确认的执行入口。先核对执行环境中的项目路径和代码版本。SSH 不会自动同步本地改动，使用相对路径或挂载目录前确认目标端能看到待测文件。
+- Compose 操作先核对项目、配置文件和服务范围。遵循项目的测试、构建、部署入口及数据保护约定，仅执行本次授权的操作。
+- 默认在容器中测试。Python 也可用本机指定的虚拟环境。环境不可用时说明限制，未经用户要求不改用其他宿主机环境、不安装软件包或修改服务配置。
+- 核对退出状态及相应的测试结果或服务状态，报告实际执行环境和未验证项。

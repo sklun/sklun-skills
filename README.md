@@ -7,31 +7,20 @@
 | 技能 | 用途 | 环境要求 |
 | --- | --- | --- |
 | [docker-remote](docker-remote/SKILL.md) | 识别当前主机，选择本地 Mini 或通过 SSH 访问的 OrbStack Fedora 环境，执行 Docker、Compose 和容器测试 | Mini 上的 OrbStack Fedora；其他主机可通过 SSH 访问 Mini；项目指定环境优先 |
-| [feishu-cli](feishu-cli/SKILL.md) | 使用飞书 CLI 操作云文档、多维表格和知识库，支持从文档整理任务并创建任务表 | 已安装 `lark-cli`，具备相应登录态、权限和官方技能指南 |
+| [feishu-cli](feishu-cli/SKILL.md) | 通过飞书 CLI 操作云文档、云空间、知识库、多维表格及原生任务清单 | 已安装 `lark-cli`，具备相应登录态、权限和官方技能指南 |
 | [siyuan-notes](siyuan-notes/SKILL.md) | 读取、整理和写入本地思源笔记，按已有分类保存并回读核对 | 已安装 `siyuan-cli`，思源已打开指定工作空间，认证环境变量可用 |
-| [write-deployment-standard](write-deployment-standard/SKILL.md) | 编写或修订 Word、Markdown 部署标准和安装配置手册，核对配置、操作结果及排版 | 产品版本和相关资料；Word 交付时需要相应文档处理、渲染工具 |
+| [write-deployment-standard](write-deployment-standard/SKILL.md) | 编写、修订或审校 Word、Markdown 部署标准和安装配置手册，核对配置、操作结果及排版 | 产品版本和相关资料；Word 交付时需要相应文档处理、渲染工具 |
 
 具体连接方式、路径和操作约定以各技能的 `SKILL.md` 为准。
 
-## 目录结构
+## 按任务选择流程
 
-```text
-sklun-skills/
-├── README.md
-├── docker-remote/
-│   └── SKILL.md
-├── feishu-cli/
-│   ├── SKILL.md
-│   ├── agents/openai.yaml
-│   └── references/task-base.md
-├── siyuan-notes/
-│   └── SKILL.md
-└── write-deployment-standard/
-    ├── SKILL.md
-    └── agents/openai.yaml
-```
+每个技能的 `SKILL.md` 说明适用范围和执行步骤。飞书的两个任务流程按目标选择。
 
-每个技能使用独立目录，`SKILL.md` 包含名称、触发条件和操作步骤。按需添加 `references/`、`scripts/`、`assets/` 或 `agents/openai.yaml`。
+| 任务 | 参考指南 |
+| --- | --- |
+| 从文档整理任务表、调整 Base 视图、将表移入知识库 | [任务多维表格](feishu-cli/references/task-base.md) |
+| 将表格记录导入任务中心、恢复中断的导入、核实文档内任务组件支持情况 | [原生任务清单与条目导入](feishu-cli/references/task-native.md) |
 
 ## 配置软链接
 
@@ -70,7 +59,8 @@ readlink "${CODEX_HOME:-$HOME/.codex}/skills/docker-remote"
 
 ```text
 使用 $docker-remote 检查当前项目的容器状态。
-使用 $feishu-cli 将文档中的任务整理为飞书多维表格。
+使用 $feishu-cli 根据飞书文档预览任务表字段，暂不建表。
+使用 $feishu-cli 将指定视图里的记录导入已有的飞书原生任务清单。
 使用 $siyuan-notes 把这份排查结论保存到笔记。
 使用 $write-deployment-standard 根据产品资料编写部署标准。
 ```
@@ -80,7 +70,7 @@ readlink "${CODEX_HOME:-$HOME/.codex}/skills/docker-remote"
 ## 维护流程
 
 1. 在仓库中创建或修改技能，保留其他任务已有的修改。
-2. 修改 `SKILL.md` 时核对名称、描述、适用范围和操作步骤；新增技能或调整用途时同步更新本 README。
+2. 修改 `SKILL.md` 时核对名称、描述、适用范围和操作步骤。新增技能或调整用途时同步更新本 README。
 3. 按变更内容验证：检查 YAML、Markdown、相对链接和命令语法；修改脚本时验证其行为，修改触发条件时检查适用与不适用的请求。
 4. 新增技能后，在 Codex 加载目录建立对应软链接，并核对目标和内容。
 5. 检查 Git 差异，按当前任务约定提交和推送。用户要求暂不提交时，将变更保留在工作区。
